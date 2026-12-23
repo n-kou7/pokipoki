@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#241914">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>チョコパク！</title>
+<style>
+:root{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif; color:#fff7e6;background:#231a16;font-synthesis:none;--cream:#fff0cc;--gold:#ffc763;--red:#ff775b;--ink:#271914}
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer;touch-action:manipulation; -webkit-user-select:none;user-select:none}
+button:focus-visible{outline:3px solid #fff;outline-offset:4px}
+button[hidden],[hidden]{display:none!important}
+#game{position:relative;width:100vw;height:100vh;height:100dvh;min-height:260px;overflow:hidden;isolation:isolate;background:#241914}
+#cameraStage,#camera,#backdrop,#overlay{position:absolute;inset:0;width:100%;height:100%}
+#camera{object-fit:cover;transform:scaleX(-1);opacity:0;transition:opacity .35s;background:#1d1510}
+#game.camera-on #camera{opacity:1}
+#backdrop{background:radial-gradient(ellipse at 24% 54%,#63412d 0%,transparent 45%),radial-gradient(ellipse at 75% 50%,#3e201a 0%,transparent 58%),repeating-linear-gradient(135deg,rgba(255,196,111,.045) 0 1px,transparent 1px 29px),#2b1b17;transition:opacity .3s}
+#game.camera-on #backdrop{opacity:0;pointer-events:none}
+#overlay{pointer-events:none}
+.hud{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:max(15px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) 13px max(22px,env(safe-area-inset-left));background:linear-gradient(180deg,rgba(25,15,10,.93),rgba(25,15,10,.7) 72%,transparent);z-index:3}
+.identity{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.mark{display:inline-block;width:13px;height:40px;background:linear-gradient(#b77b43 0 23%,#6d3626 23%);border-radius:8px;box-shadow:inset 3px 0 0 rgba(255,255,255,.18),0 0 0 1px #ffaa64;transform:rotate(26deg)}
+.logo{font-size:clamp(17px,2vw,24px);font-weight:1000;letter-spacing:-.07em;color:#ffe1a2;white-space:nowrap}
+.logo small{display:block;font-size:9px;letter-spacing:.16em;color:#efb572;font-weight:800;margin-top:1px}
+.scores{display:flex;align-items:center;justify-content:center;gap:clamp(13px,3.8vw,60px);min-width:0}
+.score{text-align:center;white-space:nowrap}
+.score>span{display:block;color:#e2c1a8;font-size:12px;font-weight:700;letter-spacing:.05em}
+.score>strong{display:block;font-size:clamp(23px,3.7vw,52px);font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.05em;line-height:1.1}
+.score strong small{font-size:.4em;letter-spacing:0;color:#dbbfaa}
+.score.bites strong{color:var(--gold)}
+.score.best strong{font-size:clamp(18px,2.6vw,34px);color:#fff0cc}
+.tools{display:flex;gap:8px;flex-shrink:0}
+.icon-button{width:44px;height:44px;border:1px solid #76503b;background:rgba(40,25,17,.85);border-radius:13px;color:#fff1d6;font-size:23px;display:grid;place-items:center}
+#progress{position:absolute;z-index:3;top:clamp(82px,11vw,106px);left:5%;right:5%;height:9px;border-radius:20px;background:rgba(70,39,25,.78);border:1px solid #a97248;overflow:hidden;box-shadow:0 1px 8px #21171088}
+#progressFill{height:100%;width:0;background:linear-gradient(90deg,#ff9b64,#ffe393);border-radius:20px;transition:width .14s}
+.panel{position:absolute;z-index:5;left:50%;top:55%;transform:translate(-50%,-50%);width:min(90%,540px);max-height:calc(100% - 130px);overflow:auto;display:grid;grid-template-columns:115px 1fr;gap:12px;align-items:center;padding:28px 29px 28px 12px;background:linear-gradient(140deg,#fff1d0,#ffdfae);color:#382218;border:1px solid #fff1d0;border-radius:28px;box-shadow:0 15px 65px #0006,0 1px 0 #fff inset;text-align:left}
+.panel-hero{height:100%;min-height:150px;display:grid;place-items:center;align-self:stretch;overflow:hidden}
+.hero-stick{position:relative;width:105px;height:150px;transform:rotate(-20deg)}
+.hero-stick i{position:absolute;width:16px;height:142px;top:2px;left:27px;border-radius:9px;background:linear-gradient(90deg,#703d25,#ac6741 22%,#6f3626 80%,#4d241b);box-shadow:4px 8px 10px #8b4c2a38}
+.hero-stick i:before{content:"";position:absolute;bottom:0;height:33%;width:100%;border-radius:0 0 8px 8px;background:linear-gradient(90deg,#9e6135,#e6af6a 30%,#ca9150 75%,#aa6b31)}
+.hero-stick i:nth-child(2){left:47px;top:-14px;transform:rotate(16deg)}
+.hero-stick i:nth-child(3){top:11px;left:66px;transform:rotate(35deg)}
+.tag{color:#8b4b33;font-weight:850;letter-spacing:.09em;font-size:12px}
+h1{font-size:clamp(30px,4.9vw,57px);margin:4px 0 9px;letter-spacing:-.10em;line-height:1.15;font-weight:1000}
+h1 span{color:#e15c40}
+.panel p{font-size:16px;font-weight:680;line-height:1.5;margin:0 0 12px}
+.steps{list-style:none;display:grid;gap:6px;margin:14px 0 20px;padding:0;font-size:13px;font-weight:750}
+.steps li{display:flex;gap:8px;align-items:center}
+.steps li span{width:21px;height:21px;border-radius:50%;background:#d5a36c;display:grid;place-items:center;color:#3b271a;font-size:12px}
+.actions{display:flex;flex-flow:column;gap:9px}
+.primary,.secondary{width:100%;min-height:48px;border-radius:13px;font-weight:850;border:none;font-size:17px;padding:10px 13px}
+.primary{background:linear-gradient(100deg,#f0794f,#db5137);color:#fff8df;box-shadow:0 4px 0 #af3c29;display:flex;align-items:center;justify-content:center;gap:10px}
+.primary:active{transform:translateY(3px);box-shadow:0 1px 0 #af3c29}
+.primary:disabled{opacity:.5;cursor:default;box-shadow:none;transform:none}
+.secondary{color:#6e422b;background:#dfbd9255;border:1px solid #bf9569}
+.secondary:active{background:#cea17670}
+.panel .fine{font-size:11px;font-weight:550;color:#815f45;margin:12px 0 0;line-height:1.35}
+.panel.compact{display:block;padding:24px;text-align:center;width:min(86%,470px)}
+.panel.compact .panel-hero{display:none}
+.panel.compact h1{font-size:31px;letter-spacing:-.04em;margin-bottom:14px}
+.panel.compact p{line-height:1.55}
+.panel.compact .fine{font-size:13px}
+.panel.compact .actions{margin-top:16px}
+.panel.compact .resultTime{font-size:clamp(39px,7vw,78px);font-weight:950;color:#ad492f;line-height:1;letter-spacing:-.055em;font-variant-numeric:tabular-nums}
+#statusbar{position:absolute;bottom:max(19px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;white-space:nowrap;border-radius:20px;border:1px solid #a17b60;background:#291c15de;padding:10px 13px;font-size:14px;font-weight:700;z-index:4;color:#ffe9d3}
+#trackDot{width:11px;height:11px;border-radius:50%;background:#f4ae6b;box-shadow:0 0 10px #f4ae6b80}
+#trackDot.active{background:#7ee09c;box-shadow:0 0 10px #7ee09c80}
+.mouth-meter{width:70px;height:8px;border-radius:10px;background:#633e2b;overflow:hidden}
+#mouthFill{width:0;height:100%;background:#ffc36e;transition:width .05s}
+.plain{border:0;border-left:1px solid #8e6248;padding:3px 0 3px 12px;background:transparent;color:#ffe6c6;font-weight:750;font-size:13px}
+#centerMessage{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);font-size:clamp(36px,9vw,110px);font-weight:1000;color:#fff1b9;text-shadow:0 3px 0 #994627,0 6px 30px #000a;pointer-events:none;z-index:4;white-space:nowrap}
+#tapZone{position:absolute;z-index:4;left:50%;bottom:26px;transform:translateX(-50%);display:grid;gap:7px;text-align:center;color:#ffdcbb}
+#tapBite{font-weight:900;font-size:25px;color:#381e13;border:0;border-radius:18px;padding:17px 68px;background:linear-gradient(100deg,#ffdf84,#ffab61);box-shadow:0 5px 0 #a95130}
+#tapBite:active{transform:translateY(4px);box-shadow:0 1px 0 #a95130}
+#rotateNotice{display:none}
+@media (orientation:portrait) and (max-width:1000px){#rotateNotice{display:flex;position:absolute;inset:0;z-index:20;background:#302019f5;align-items:center;justify-content:center;gap:15px;flex-direction:column;text-align:center;color:#ffe7b5}#rotateNotice div{font-size:70px}#rotateNotice strong{font-size:24px}#rotateNotice span{font-size:15px}}
+@media (max-height:520px) and (orientation:landscape){.hud{padding-top:8px;padding-bottom:8px}.logo small{display:none}#progress{top:65px}.panel{top:57%;max-height:calc(100% - 85px);padding:13px 18px 13px 8px;grid-template-columns:75px 1fr}.panel h1{font-size:31px;margin:0 0 5px}.panel p{font-size:14px;margin-bottom:5px}.steps{margin:6px 0 9px;gap:2px;font-size:12px}.steps li span{height:17px;width:17px}.actions{gap:5px}.primary,.secondary{min-height:38px;font-size:14px;padding:6px 12px}.panel .fine{margin-top:7px}.hero-stick{transform:scale(.8) rotate(-20deg)}.panel.compact{padding:15px}.panel.compact h1{font-size:24px;margin-bottom:7px}.panel.compact .actions{margin-top:8px}#statusbar{bottom:8px;padding:7px 10px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#game.camera-on .panel.compact{left:auto;right:max(18px,env(safe-area-inset-right));top:56%;transform:translateY(-50%);width:min(40%,385px);box-shadow:0 10px 40px #0007}
+#game.camera-on .panel.compact h1{font-size:clamp(22px,3vw,32px)}
+@media (max-width:690px){#game.camera-on .panel.compact{width:43%;padding:12px}}
+
+</style>
+</head>
+<body>
+<main id="game">
+  <div id="cameraStage">
+    <video id="camera" playsinline muted autoplay></video>
+    <div id="backdrop"></div>
+    <canvas id="overlay" aria-hidden="true"></canvas>
+  </div>
+  <header class="hud">
+    <div class="identity"><span class="mark" aria-hidden="true"></span><div class="logo">チョコパク！<small>CHOCO BITE RUSH</small></div></div>
+    <div class="scores">
+      <div class="score timer"><span>タイム</span><strong id="time">00.00<small> 秒</small></strong></div>
+      <div class="score bites"><span>パクパク</span><strong><b id="bites">0</b><small> / 20</small></strong></div>
+      <div class="score best"><span>自己ベスト</span><strong id="best">—<small> 秒</small></strong></div>
+    </div>
+    <div class="tools">
+      <button class="icon-button" id="sound" aria-label="効果音を切る" title="効果音">🔊</button>
+      <button class="icon-button" id="quit" aria-label="終了" title="終了" hidden>×</button>
+    </div>
+  </header>
+  <div id="progress" role="progressbar" aria-label="完食まで" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0"><div id="progressFill"></div></div>
+  <div class="statusbar" id="statusbar" hidden><span id="trackDot"></span><span id="tracking">顔を探しています</span><div class="mouth-meter"><div id="mouthFill"></div></div><button id="direction" class="plain" type="button">向き：自動</button></div>
+  <div id="centerMessage" aria-live="polite"></div>
+  <div id="tapZone" hidden><button id="tapBite">パクッ！</button><small>タップで食べる練習モード</small></div>
+  <div id="panel" class="panel" role="dialog" aria-labelledby="panelTitle">
+    <div class="panel-hero"><div class="hero-stick"><i></i><i></i><i></i></div></div>
+    <div id="panelContent">
+      <div class="tag">口パク タイムアタック</div>
+      <h1 id="panelTitle">チョコパク<span>！</span></h1>
+      <p>口をパクパクして、<br>チョコスティックを食べきろう！</p>
+      <ol class="steps"><li><span>1</span>iPadを横向きに置く</li><li><span>2</span>カメラに横顔を映す</li><li><span>3</span>20回パクパク！</li></ol>
+      <div class="actions"><button class="primary" id="startCamera">カメラで遊ぶ</button><button class="secondary" id="tryDemo">タップで練習</button></div>
+      <p class="fine">映像は端末内で処理され、録画・送信しません。</p>
+    </div>
+  </div>
+  <div id="rotateNotice"><div>↻</div><strong>iPadを横向きにしてね</strong><span>横向きで広く遊べます</span></div>
+</main>
+<script type="module">
+const $=id=>document.getElementById(id);
+const game=$('game'), video=$('camera'), canvas=$('overlay'), ctx=canvas.getContext('2d'), panel=$('panel'), content=$('panelContent');
+const TARGET=20, initial=content.innerHTML;
+let state='home', mode='camera', stream=null, model=null, loading=false, session=0;
+let bites=0, start=0, elapsed=0, countdownEnd=0, goUntil=0, lastBite=0;
+let best=readBest(), sound=true, audio=null, lastFrame=-1, lastInference=0, lastFace=0, face=null, smooth=null, signal=0;
+let closedLevel=0, openLevel=.30, samples=null, calClosed=null, armed=false, sawClosed=false, lastStable=0;
+let direction=0, particles=[], popUntil=0, lastStatus='', errorText='';
+const now=()=>performance.now();
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const fmt=x=>(x/1000).toFixed(2).padStart(5,'0');
+function readBest(){try{const x=Number(localStorage.getItem('chocopaku-best-v1'));return x>0?x:null}catch{return null}}
+function saveBest(x){try{localStorage.setItem('chocopaku-best-v1',String(x))}catch{}}
+function showBest(){ $('best').innerHTML=(best===null?'—':fmt(best))+'<small> 秒</small>' }
+showBest();
+function showTime(t){$('time').innerHTML=fmt(t)+'<small> 秒</small>'}
+function showProgress(){ $('bites').textContent=bites; $('progressFill').style.width=100*bites/TARGET+'%'; $('progress').setAttribute('aria-valuenow',bites) }
+function showStatus(text,good=false){ if(text!==lastStatus){$('tracking').textContent=text;lastStatus=text} $('trackDot').classList.toggle('active',good) }
+function showPanel(html,compact=true){panel.classList.toggle('compact',compact);content.innerHTML=html;panel.hidden=false}
+function hidePanel(){panel.hidden=true}
+function button(id,fn){$(id)?.addEventListener('click',fn)}
+function initAudio(){if(!sound)return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume().catch(()=>{})}catch{}}
+function tone(freq=480,len=.09,type='triangle',vol=.13,delay=0){if(!sound||!audio||audio.state!=='running')return;try{const t=audio.currentTime+delay,o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(freq*.67,t+len);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+len)}catch{}}
+function crunch(){tone(580,.075,'triangle',.12);tone(140,.045,'square',.025,.012)}
+$('sound').addEventListener('click',()=>{sound=!sound;$('sound').textContent=sound?'🔊':'🔇';$('sound').setAttribute('aria-label',sound?'効果音を切る':'効果音を入れる');if(sound){initAudio();tone(660)}})
+$('quit').addEventListener('click',home);
+$('direction').addEventListener('click',()=>{direction=direction===0?1:direction===1?-1:0;$('direction').textContent='向き：'+(direction===0?'自動':direction===1?'右':'左')})
+function resetRound(){bites=0;elapsed=0;armed=false;sawClosed=false;lastBite=0;lastStable=0;particles=[];popUntil=0;showTime(0);showProgress();$('centerMessage').textContent=''}
+function stopCamera(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.srcObject=null;game.classList.remove('camera-on');face=null;smooth=null;samples=null;lastFace=0;lastFrame=-1;$('statusbar').hidden=true}
+function home(){session++;state='home';loading=false;stopCamera();resetRound();$('quit').hidden=true;$('tapZone').hidden=true;showPanel(initial,false);bindHome()}
+function bindHome(){button('startCamera',startCamera);button('tryDemo',demo)}
+bindHome();
+const pause=ms=>new Promise(r=>setTimeout(r,ms));
+async function loadModel(){
+  if(model)return model;
+  const {FaceLandmarker,FilesetResolver}=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/vision_bundle.mjs');
+  const files=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/wasm');
+  const options=delegate=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate},runningMode:'VIDEO',numFaces:1,outputFaceBlendshapes:true,minFaceDetectionConfidence:.43,minFacePresenceConfidence:.43,minTrackingConfidence:.42});
+  try{model=await FaceLandmarker.createFromOptions(files,options('GPU'))}
+  catch(e){console.warn('GPU unavailable, trying CPU',e);model=await FaceLandmarker.createFromOptions(files,options('CPU'))}
+  return model
+}
+async function startCamera(){
+  if(loading)return;const id=++session;loading=true;mode='camera';state='loading';resetRound();initAudio();$('quit').hidden=false;
+  showPanel('<div class="tag">カメラ起動</div><h1 id="panelTitle">カメラの準備中…</h1><p id="loadingText">インカメラの使用を許可してください。</p><p class="fine">初回は顔認識モデルの読み込みに時間がかかることがあります。</p><div class="actions"><button class="secondary" id="cancelLoad">戻る</button></div>');button('cancelLoad',home);
+  try{
+    if(!navigator.mediaDevices?.getUserMedia)throw new Error('カメラを起動できません。HTTPSで配信しているページをSafariで開いてください。');
+    const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'user'},width:{ideal:960},height:{ideal:540},frameRate:{ideal:30,max:30}}});
+    if(id!==session){s.getTracks().forEach(t=>t.stop());return}
+    stream=s;video.srcObject=s;await video.play();
+    if(id!==session)return;
+    game.classList.add('camera-on');$('statusbar').hidden=false;showStatus('認識モデルを読み込み中');
+    $('loadingText').textContent='顔認識を読み込んでいます…';
+    await loadModel();
+    if(id!==session)return;
+    loading=false;lastFrame=-1;state='calClosed';showCalClosed();
+  }catch(e){
+    if(id!==session)return;loading=false;console.warn(e);stopCamera();state='error';
+    const msg=e.name==='NotAllowedError'?'カメラの使用が許可されていません。Safariでカメラを許可して、もう一度試してください。':e.name==='NotFoundError'?'カメラが見つかりません。カメラのある端末で開いてください。':e.name==='NotReadableError'?'ほかのアプリがカメラを使用している可能性があります。閉じてからお試しください。':e.message||'カメラまたは顔認識を起動できませんでした。';
+    errorPanel(msg)
+  }
+}
+function errorPanel(msg){showPanel('<div class="tag">カメラを起動できません</div><h1 id="panelTitle">もう一度試そう</h1><p id="err"></p><p class="fine">iPadではSafariで直接開いてください。</p><div class="actions"><button class="primary" id="retry">もう一度</button><button class="secondary" id="errorDemo">タップで練習</button><button class="secondary" id="errorHome">戻る</button></div>');$('err').textContent=msg;button('retry',startCamera);button('errorDemo',demo);button('errorHome',home)}
+function showCalClosed(msg='画面の左側に横顔を映して、自然に口を閉じてね。'){
+  state='calClosed';samples=null;calClosed=null;
+  showPanel('<div class="tag">口の動きを調整　1 / 2</div><h1 id="panelTitle">口を閉じてね</h1><p id="calText"></p><p class="fine">真横で認識しにくい場合は、少しカメラ側を向いてね。</p><div class="actions"><button class="primary" id="capture" disabled>閉じた口を登録</button><button class="secondary" id="calBack">戻る</button></div>');$('calText').textContent=msg;button('capture',()=>beginSample('closed'));button('calBack',home)
+}
+function showCalOpen(){
+  state='calOpen';samples=null;
+  showPanel('<div class="tag">口の動きを調整　2 / 2</div><h1 id="panelTitle">口を開けてね</h1><p id="calText">無理のない大きさで口を開けて、そのままキープ。</p><div class="actions"><button class="primary" id="capture" disabled>開いた口を登録</button><button class="secondary" id="calBack">最初から調整</button></div>');button('capture',()=>beginSample('open'));button('calBack',()=>showCalClosed())
+}
+function beginSample(type){
+  if(samples||!face||now()-lastFace>250)return;
+  samples={type,begin:now(),values:[]};$('capture').disabled=true;$('capture').textContent='そのまま…';$('calText').textContent='口の形を覚えています。少し待ってね。'
+}
+function finishSample(){
+  if(!samples)return;
+  const s=samples;samples=null;
+  if(s.values.length<8){$('calText').textContent='顔が見えにくいので、もう一度登録してね。';$('capture').textContent='もう一度登録';return}
+  s.values.sort((a,b)=>a-b);const v=s.values[Math.floor(s.values.length/2)];
+  if(s.type==='closed'){calClosed=v;showCalOpen()}
+  else if(v-calClosed<.055){showCalClosed('口の開閉の差が小さかったよ。少しカメラ側を向いて、もう一度調整してね。')}
+  else {closedLevel=calClosed;openLevel=v;showReady()}
+}
+function showReady(){
+  state='ready';samples=null;
+  showPanel('<div class="tag">準備OK！</div><h1 id="panelTitle">20回パクパク！</h1><p>口を開けて閉じると1回カウント。<br>完食するまでのタイムを競おう。</p><div class="actions"><button class="primary" id="play" disabled>スタート</button><button class="secondary" id="recalibrate">口の動きを再調整</button></div>');button('play',beginRound);button('recalibrate',()=>showCalClosed())
+}
+function demo(){session++;state='demoReady';loading=false;stopCamera();resetRound();mode='demo';initAudio();$('quit').hidden=false;hidePanel();beginRound()}
+function beginRound(){
+  if(mode==='camera'&&(!face||now()-lastFace>450))return;
+  initAudio();resetRound();hidePanel();state='countdown';countdownEnd=now()+3000;goUntil=0;lastCount=0;$('tapZone').hidden=true
+}
+let lastCount=0;
+function bite(t){
+  if(state!=='playing'||bites>=TARGET||t-lastBite<110)return;
+  bites++;lastBite=t;showProgress();crunch();popUntil=t+290;
+  const p=getAnchor(), d=getDir(p);
+  if(p)for(let i=0;i<11;i++){particles.push({x:p.x+d*12,y:p.y,vx:d*(25+Math.random()*105)+(Math.random()-.5)*50,vy:-30-Math.random()*100,age:0,ttl:0.40+Math.random()*.28,r:2+Math.random()*4,color:Math.random()>.45?'#bd733c':'#f6c581'})}
+  if(bites===TARGET)finishRound(t)
+}
+$('tapBite').addEventListener('click',()=>bite(now()));
+function finishRound(t){
+  elapsed=Math.max(0,t-start);showTime(elapsed);state='finished';$('tapZone').hidden=true;
+  const record=mode==='camera'&&(best===null||elapsed<best);
+  if(record){best=elapsed;saveBest(best);showBest()}
+  tone(660,.18,'sine',.15);tone(880,.18,'sine',.15,.16);tone(1080,.3,'sine',.15,.32);
+  setTimeout(()=>{if(state!=='finished')return;showPanel('<div class="tag">'+(mode==='demo'?'練習クリア':record?'自己ベスト更新！':'完食！')+'</div><h1 id="panelTitle">ごちそうさま！</h1><div class="resultTime">'+fmt(elapsed)+' <small style="font-size:22px">秒</small></div><p>20 / 20 パクパク</p>'+(mode==='demo'?'<p class="fine">練習のタイムは自己ベストには記録しません。</p>':'')+'<div class="actions"><button class="primary" id="again">もう一度遊ぶ</button>'+(mode==='camera'?'<button class="secondary" id="adjust">口の動きを再調整</button>':'<button class="secondary" id="switchCamera">カメラで遊ぶ</button>')+'<button class="secondary" id="returnHome">タイトルへ</button></div>');button('again',()=>mode==='camera'?showReady():demo());button('adjust',()=>{resetRound();showCalClosed()});button('switchCamera',startCamera);button('returnHome',home);},430)
+}
+function trackingProcess(t){
+  if(!model||!stream||video.readyState<2||video.currentTime===lastFrame||t-lastInference<38)return;
+  lastFrame=video.currentTime;lastInference=t;
+  let out;try{out=model.detectForVideo(video,t)}catch(e){console.error(e);if(state!=='error'){session++;state='error';stopCamera();errorPanel('顔認識の実行中にエラーが発生しました。')}return}
+  const l=out.faceLandmarks?.[0];
+  if(!l||!l[14]||!l[13]||!l[152]){face=null;return}
+  const vw=video.videoWidth||960,vh=video.videoHeight||540;
+  const point=i=>({x:1-l[i].x,y:l[i].y}); const dist=(a,b)=>Math.hypot((a.x-b.x)*vw,(a.y-b.y)*vh);
+  const top=point(10),chin=point(152),up=point(13),low=point(14),nose=point(1),a=point(234),b=point(454);
+  const size=dist(top,chin);if(size<vh*.15){face=null;return}
+  const lipGap=dist(up,low)/Math.max(1,size);
+  const jaw=out.faceBlendshapes?.[0]?.categories?.find(c=>c.categoryName==='jawOpen')?.score;
+  const raw=Number.isFinite(jaw)?clamp(.68*jaw+.32*clamp(lipGap*5,0,1),0,1):clamp(lipGap*5,0,1);
+  const d=nose.x-(a.x+b.x)/2;
+  const current={x:(up.x+low.x)/2,y:(up.y+low.y)/2,size:size/vh,facing:Math.abs(d)>.014?Math.sign(d):0,yaw:d,raw};
+  if(!smooth||t-lastFace>300)smooth={...current};else for(const k of ['x','y','size','raw'])smooth[k]=smooth[k]*.28+current[k]*.72;
+  smooth.facing=current.facing;smooth.yaw=current.yaw;face=smooth;lastFace=t;signal=face.raw;
+  if(samples&&t-samples.begin>130)samples.values.push(signal);
+  if(state==='playing'){
+    const range=openLevel-closedLevel;
+    const high=closedLevel+range*.54,lowT=closedLevel+range*.24;
+    if(signal<lowT){if(!sawClosed){sawClosed=true;armed=false}else if(armed){armed=false; bite(t)}}
+    else if(signal>high&&sawClosed){armed=true}
+  }
+}
+function getAnchor(){
+  if(mode==='demo'&&state!=='home'&&state!=='loading')return {x:canvas.clientWidth*.37,y:canvas.clientHeight*.52,scale:Math.min(canvas.clientWidth,canvas.clientHeight)*.57,facing:1};
+  if(!face||now()-lastFace>320)return null;
+  const w=canvas.clientWidth,h=canvas.clientHeight,vw=video.videoWidth||960,vh=video.videoHeight||540;
+  const scale=Math.max(w/vw,h/vh), ox=(w-vw*scale)/2,oy=(h-vh*scale)/2;
+  return {x:face.x*vw*scale+ox,y:face.y*vh*scale+oy,scale:face.size*vh*scale,facing:face.facing};
+}
+function getDir(p){return direction||p?.facing||(p&&p.x>canvas.clientWidth*.6?-1:1)}
+function pathRounded(x,y,w,h,r){r=Math.min(r,w/2,h/2);ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function drawStick(p,count){
+  if(!p||count>=TARGET)return;
+  const d=getDir(p),w=canvas.clientWidth,h=canvas.clientHeight;
+  let total=Math.max(130,p.scale*1.22),space=d===1?w-p.x:p.x;total=Math.min(total,Math.max(55,space-20));
+  const len=total*(TARGET-count)/TARGET, thick=clamp(p.scale*.055,10,24);
+  ctx.save();ctx.translate(p.x,p.y);ctx.scale(d,1);
+  const tip=clamp(thick*.22,2,5);ctx.shadowColor='#130a0666';ctx.shadowBlur=9;ctx.shadowOffsetY=3;
+  let g=ctx.createLinearGradient(0,-thick/2,0,thick/2);g.addColorStop(0,'#b87842');g.addColorStop(.27,'#f4c37e');g.addColorStop(.66,'#d3914d');g.addColorStop(1,'#a46232');ctx.fillStyle=g;pathRounded(-tip,-thick/2,len+tip,thick,thick/2);ctx.fill();ctx.shadowBlur=0;
+  const bareLength=total*.24,coated=Math.max(0,len-bareLength);
+  if(coated>0){g=ctx.createLinearGradient(0,-thick/2,0,thick/2);g.addColorStop(0,'#5b2c1d');g.addColorStop(.25,'#9d5636');g.addColorStop(.65,'#68311f');g.addColorStop(1,'#482117');ctx.fillStyle=g;pathRounded(-tip,-thick*.52,coated+tip+2,thick*1.04,thick/2);ctx.fill();ctx.strokeStyle='#f9c19050';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(4,-thick*.28);ctx.lineTo(Math.max(4,coated-6),-thick*.28);ctx.stroke()}
+  ctx.restore();
+}
+function drawDemo(t){
+  const w=canvas.clientWidth,h=canvas.clientHeight,p=getAnchor();if(!p)return;
+  const s=Math.min(w,h)*.32;
+  ctx.save();ctx.translate(p.x-s*.62,p.y-s*.2);ctx.scale(s,s);
+  ctx.shadowColor='#0005';ctx.shadowBlur=.1*s;
+  ctx.fillStyle='#e7b076';ctx.beginPath();ctx.ellipse(0,0,.67,.74,-.07,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+  ctx.fillStyle='#4c2c20';ctx.beginPath();ctx.ellipse(-.18,-.38,.53,.36,-.25,Math.PI,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#38251b';ctx.beginPath();ctx.arc(.29,-.13,.055,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#f58e70';ctx.beginPath();ctx.ellipse(.29,.13,.15,.08,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#5b2920';ctx.beginPath();ctx.ellipse(.61,.2,.10,t<popUntil?.09:.035,0,0,Math.PI*2);ctx.fill();ctx.restore()
+}
+let lastDraw=now();
+function draw(t){
+  const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio||1,2);
+  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+  const dt=Math.min(.05,(t-lastDraw)/1000);lastDraw=t;
+  if(mode==='demo'&&['countdown','playing','finished'].includes(state))drawDemo(t);
+  const p=getAnchor();
+  if(['calClosed','calOpen','ready','countdown','playing','finished'].includes(state))drawStick(p,bites);
+  if(p&&mode==='camera'&&['calClosed','calOpen','ready'].includes(state)){
+    ctx.save();ctx.strokeStyle='#ffdf9caa';ctx.lineWidth=2;ctx.setLineDash([4,5]);ctx.beginPath();ctx.arc(p.x,p.y,24,0,Math.PI*2);ctx.stroke();ctx.restore()
+  }
+  if(t<popUntil&&p&&bites<TARGET){const d=getDir(p);ctx.save();ctx.globalAlpha=clamp((popUntil-t)/95,0,1);ctx.font='900 '+clamp(p.scale*.14,25,50)+'px sans-serif';ctx.textAlign='center';ctx.strokeStyle='#492319';ctx.lineWidth=6;ctx.lineJoin='round';let x=clamp(p.x+d*70,75,w-75),y=Math.max(145,p.y-70);ctx.strokeText('パクッ！',x,y);ctx.fillStyle='#ffe6a1';ctx.fillText('パクッ！',x,y);ctx.restore()}
+  for(const q of particles){q.age+=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=350*dt;ctx.globalAlpha=Math.max(0,1-q.age/q.ttl);ctx.fillStyle=q.color;ctx.beginPath();ctx.arc(q.x,q.y,q.r,0,Math.PI*2);ctx.fill()}
+  ctx.globalAlpha=1;particles=particles.filter(q=>q.age<q.ttl);
+}
+function loop(t){
+  if(mode==='camera'&&stream&&model&&state!=='loading')trackingProcess(t);
+  const good=!!face&&t-lastFace<320;
+  if(stream&&model&&state!=='loading'){
+    showStatus(good?(state==='playing'?(signal>closedLevel+(openLevel-closedLevel)*.45?'口が開いた':'顔を認識中'):'顔を認識中'):'顔が見つかりません',good);
+    $('mouthFill').style.width=100*clamp((signal-closedLevel)/Math.max(.06,openLevel-closedLevel),0,1)+'%';
+    if(!good){armed=false;sawClosed=false}
+    if(samples&&t-samples.begin>=850)finishSample();
+    const capture=$('capture');if(capture)capture.disabled=!good||!!samples;
+    const play=$('play');if(play)play.disabled=!good;
+  }
+  if(state==='countdown'){
+    const n=Math.ceil((countdownEnd-t)/1000);
+    if(n>0){$('centerMessage').textContent=n;if(n!==lastCount){lastCount=n;tone(460,.15)}}
+    else {state='playing';start=t;goUntil=t+560;$('centerMessage').textContent='GO!';tone(880,.22);if(mode==='demo')$('tapZone').hidden=false}
+  }
+  if(state==='playing'){
+    showTime(Math.max(0,t-start));
+    if(t>goUntil)$('centerMessage').textContent=mode==='camera'&&!good?'顔を映してね':'';
+  }
+  draw(t);requestAnimationFrame(loop)
+}
+requestAnimationFrame(loop);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream){home()}else if(document.hidden&&(state==='playing'||state==='countdown'))home()});
+window.addEventListener('pagehide',()=>stopCamera());
+
+</script>
+</body>
+</html>
